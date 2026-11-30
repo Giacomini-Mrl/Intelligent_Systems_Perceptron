@@ -3,6 +3,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+from sklearn.metrics import accuracy_score, precision_score, recall_score, roc_auc_score
 
 PATH = Path(__file__).resolve().parent.parent / "perceptron" 
 
@@ -49,17 +50,6 @@ def plot_2d_dataset(filename):
 
 
 def plot_2d_comparison(original_file, output_file):
-    """
-    Compare the original 2D dataset with perceptron predictions.
-
-    Original CSV:
-        x1, x2, target
-
-    Output CSV:
-        x1, x2, target, prediction
-    OR:
-        prediction (only)
-    """
 
     # Read original dataset
     original = pd.read_csv(original_file, header=None)
@@ -74,25 +64,35 @@ def plot_2d_comparison(original_file, output_file):
     # Read perceptron output
     output = pd.read_csv(output_file, header=None)
     output = output.apply(pd.to_numeric, errors="coerce")
-
-    # Remove possible header row, such as "Node 1 output"
     output = output.dropna(how="all")
 
     if output.isna().any().any():
         raise ValueError("Output dataset contains invalid values.")
 
-    # Predictions may be stored alone or as the last column
     y_pred = output.iloc[:, -1].to_numpy()
 
     if len(y_true) != len(y_pred):
-        raise ValueError("Original and output datasets have different row counts.")
+        raise ValueError(
+            f"Different number of samples: "
+            f"original={len(y_true)}, predictions={len(y_pred)}"
+        )
+
+    if not np.isin(y_true, [0, 1]).all():
+        raise ValueError("Target must contain only 0 and 1.")
 
     if not np.isin(y_pred, [0, 1]).all():
         raise ValueError("Predictions must contain only 0 and 1.")
 
-    # Classification results
+    if len(np.unique(y_true)) != 2:
+        raise ValueError("Original dataset must contain both classes.")
+
+    # Classification metrics (scikit-learn)
+    accuracy = accuracy_score(y_true, y_pred)
+    precision = precision_score(y_true, y_pred, zero_division=0)
+    recall = recall_score(y_true, y_pred, zero_division=0)
+    auc = roc_auc_score(y_true, y_pred)
+
     errors = y_true != y_pred
-    accuracy = np.mean(~errors) * 100
 
     # Plot
     fig, axes = plt.subplots(1, 2, figsize=(13, 5))
@@ -129,13 +129,13 @@ def plot_2d_comparison(original_file, output_file):
     axes[1].scatter(
         X[errors, 0], X[errors, 1],
         color="red",
-        s=30,
-        linewidths=1,
-        alpha = 0.7,
+        marker="x",
+        s=50,
+        linewidths=1.5,
         label="Misclassified"
     )
 
-    axes[1].set_title(f"Perceptron Prediction ({accuracy:.2f}% accuracy)")
+    axes[1].set_title(f"Perceptron Prediction ({accuracy*100:.2f}%)")
 
     for ax in axes:
         ax.set_xlabel("Feature 1")
@@ -147,11 +147,45 @@ def plot_2d_comparison(original_file, output_file):
     plt.tight_layout()
     plt.show()
 
-    print(f"Accuracy: {accuracy:.2f}%")
-    print(f"Correct predictions: {np.sum(~errors)}/{len(errors)}")
-    print(f"Misclassified samples: {np.sum(errors)}/{len(errors)}")
+    # Print metrics
+    print(f"\nResults: {Path(original_file).stem}")
+    print("-" * 35)
+    print(f"Accuracy:  {accuracy:.4f} ({accuracy*100:.2f}%)")
+    print(f"Precision: {precision:.4f}")
+    print(f"Recall:    {recall:.4f}")
+    print(f"ROC AUC:   {auc:.4f}")
+    print("-" * 35)
+    print(f"Correct predictions:    {np.sum(~errors)}/{len(errors)}")
+    print(f"Misclassified samples:  {np.sum(errors)}/{len(errors)}")
 
 
-plot_2d_comparison(PATH / "random_classification.csv", PATH / "random_classification_out.csv")
+def metrics(filename):
+    output = pd.read_csv(filename, header=None)
+    output = output.apply(pd.to_numeric, errors="coerce")
+    output = output.dropna(how="all")
 
-plot_2d_dataset(PATH / "random_classification.csv")  
+    y_true = output.iloc[:, -2].to_numpy()
+    y_pred = output.iloc[:, -1].to_numpy()
+
+    errors = y_true != y_pred
+
+    accuracy = accuracy_score(y_true, y_pred)
+    precision = precision_score(y_true, y_pred, zero_division=0)
+    recall = recall_score(y_true, y_pred, zero_division=0)
+    auc = roc_auc_score(y_true, y_pred)
+
+    print(f"\nResults: {Path(filename).stem}")
+    print("-" * 35)
+    print(f"Accuracy:  {accuracy:.4f} ({accuracy*100:.2f}%)")
+    print(f"Precision: {precision:.4f}")
+    print(f"Recall:    {recall:.4f}")
+    print(f"ROC AUC:   {auc:.4f}")
+    print("-" * 35)
+    print(f"Correct predictions:    {np.sum(~errors)}/{len(errors)}")
+    print(f"Misclassified samples:  {np.sum(errors)}/{len(errors)}")
+
+#plot_2d_comparison(PATH / "ionosphere.csv", PATH / "ionosphere_out.csv")
+
+#metrics(PATH/ "ionosphere_out.csv")
+
+#plot_2d_dataset(PATH / "ionosphere.csv")  

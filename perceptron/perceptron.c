@@ -8,6 +8,14 @@ double relu(perceptron* perceptron, const double *entry){    // relu
     return 0;
 }
 
+double step(perceptron* perceptron, const double *entry){    // relu
+    double actv = perceptron->inner_product(perceptron, entry);
+    if(actv >= 0){
+        return 1;
+    }
+    return 0;
+}
+
 double product(perceptron* perceptron, const double *entry){  // "ALGEBRA LINEAR!"
     double sum = 0.0;
     for(unsigned int i=0; i<perceptron->n_inputs; i++){   // w1*x1 + w2*x2 + ... + wn*xn
@@ -27,7 +35,7 @@ void perceptron_create(perceptron* perceptron, unsigned int n_inputs, double eta
     }
 
     perceptron->inner_product = product;
-    perceptron->activation_function = relu;
+    perceptron->activation_function = step;
 }   
 
 layer* layer_create(unsigned int n_inputs, unsigned int n, double eta){
