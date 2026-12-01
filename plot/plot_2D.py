@@ -7,48 +7,6 @@ from sklearn.metrics import accuracy_score, precision_score, recall_score, roc_a
 
 PATH = Path(__file__).resolve().parent.parent / "perceptron" 
 
-def plot_2d_dataset(filename):
-
-    df = pd.read_csv(filename, header=None)
-
-    if df.shape[1] != 3:
-        raise ValueError(
-            f"Expected 3 columns (x1, x2, target), got {df.shape[1]}"
-        )
-
-    X = df.iloc[:, :2]
-    y = df.iloc[:, 2]
-
-    classes = sorted(y.unique())
-
-    if len(classes) != 2:
-        raise ValueError("Dataset must contain exactly two classes.")
-
-    colors = ["tab:blue", "tab:red"]
-
-    plt.figure(figsize=(12, 8))
-
-    for label, color in zip(classes, colors):
-        mask = y == label
-
-        plt.scatter(
-            X.loc[mask, 0],
-            X.loc[mask, 1],
-            color=color,
-            label=f"Class {label}",
-            alpha=0.7,
-            s=35
-        )
-
-    plt.title(Path(filename).stem)
-    plt.xlabel("Feature 1")
-    plt.ylabel("Feature 2")
-    plt.legend()
-    plt.grid(alpha=0.3)
-    plt.tight_layout()
-    plt.show()
-
-
 def plot_2d_comparison(original_file, output_file):
 
     # Read original dataset
@@ -129,10 +87,10 @@ def plot_2d_comparison(original_file, output_file):
     axes[1].scatter(
         X[errors, 0], X[errors, 1],
         color="red",
-        marker="x",
-        s=50,
-        linewidths=1.5,
-        label="Misclassified"
+        s=30,
+        linewidths=1,
+        label="Misclassified",
+        alpha=0.7
     )
 
     axes[1].set_title(f"Perceptron Prediction ({accuracy*100:.2f}%)")
@@ -147,7 +105,28 @@ def plot_2d_comparison(original_file, output_file):
     plt.tight_layout()
     plt.show()
 
-    # Print metrics
+
+
+def metrics(original_file, output_file):
+    original = pd.read_csv(original_file, header=None)
+    original = original.apply(pd.to_numeric, errors="coerce")
+
+    y_true = original.iloc[:, -1].to_numpy()
+      
+    output = pd.read_csv(output_file, header=None)
+    output = output.apply(pd.to_numeric, errors="coerce")
+    output = output.dropna(how="all")
+    
+    y_pred = output.iloc[:, -1].to_numpy()
+    
+    
+    accuracy = accuracy_score(y_true, y_pred)
+    precision = precision_score(y_true, y_pred, zero_division=0)
+    recall = recall_score(y_true, y_pred, zero_division=0)
+    auc = roc_auc_score(y_true, y_pred)
+    
+    errors = y_true != y_pred
+
     print(f"\nResults: {Path(original_file).stem}")
     print("-" * 35)
     print(f"Accuracy:  {accuracy:.4f} ({accuracy*100:.2f}%)")
@@ -158,34 +137,9 @@ def plot_2d_comparison(original_file, output_file):
     print(f"Correct predictions:    {np.sum(~errors)}/{len(errors)}")
     print(f"Misclassified samples:  {np.sum(errors)}/{len(errors)}")
 
-
-def metrics(filename):
-    output = pd.read_csv(filename, header=None)
-    output = output.apply(pd.to_numeric, errors="coerce")
-    output = output.dropna(how="all")
-
-    y_true = output.iloc[:, -2].to_numpy()
-    y_pred = output.iloc[:, -1].to_numpy()
-
-    errors = y_true != y_pred
-
-    accuracy = accuracy_score(y_true, y_pred)
-    precision = precision_score(y_true, y_pred, zero_division=0)
-    recall = recall_score(y_true, y_pred, zero_division=0)
-    auc = roc_auc_score(y_true, y_pred)
-
-    print(f"\nResults: {Path(filename).stem}")
-    print("-" * 35)
-    print(f"Accuracy:  {accuracy:.4f} ({accuracy*100:.2f}%)")
-    print(f"Precision: {precision:.4f}")
-    print(f"Recall:    {recall:.4f}")
-    print(f"ROC AUC:   {auc:.4f}")
-    print("-" * 35)
-    print(f"Correct predictions:    {np.sum(~errors)}/{len(errors)}")
-    print(f"Misclassified samples:  {np.sum(errors)}/{len(errors)}")
-
-#plot_2d_comparison(PATH / "ionosphere.csv", PATH / "ionosphere_out.csv")
-
-#metrics(PATH/ "ionosphere_out.csv")
-
 #plot_2d_dataset(PATH / "ionosphere.csv")  
+
+plot_2d_comparison(PATH / "gaussian_quantiles.csv", PATH / "gaussian_quantiles_out.csv")
+
+metrics(PATH / "gaussian_quantiles.csv", PATH / "gaussian_quantiles_out.csv")
+
