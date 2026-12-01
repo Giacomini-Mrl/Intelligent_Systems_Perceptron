@@ -5,8 +5,7 @@
 Compile the project using GCC:
 
 ```bash
-gcc -std=c11 -Wall -Wextra -Wpedantic -O2 \
-    main.c perceptron.c csv_functions.c -o perceptron
+gcc main.c perceptron.c csv_functions.c -o perceptron
 ```
 
 ## 2. Execution
